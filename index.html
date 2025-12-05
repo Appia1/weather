@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Suggestion Engine</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #e0f7fa;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .weather-engine {
+    background: #fff;
+    padding: 25px 30px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+    max-width: 450px;
+    width: 100%;
+  }
+
+  h2 {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+  }
+
+  button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background-color: #00796b;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  button:hover {
+    background-color: #004d40;
+  }
+
+  .suggestions {
+    margin-top: 25px;
+    padding: 15px;
+    background: #b2dfdb;
+    border-radius: 8px;
+    font-size: 16px;
+    min-height: 60px;
+  }
+
+  .error {
+    color: red;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<div class="weather-engine">
+  <h2>Weather Suggestion Engine</h2>
+
+  <label for="city">Enter City:</label>
+  <input type="text" id="city" placeholder="e.g., New York">
+
+  <button onclick="getWeather()">Get Suggestions</button>
+
+  <div class="suggestions" id="suggestions"></div>
+</div>
+
+<script>
+  const API_KEY = '0494d661e5ec2248f3df2b85bd737ab7'; // <-- Replace with your OpenWeatherMap API Key
+
+  async function getWeather() {
+    const city = document.getElementById('city').value.trim();
+    const suggestionsDiv = document.getElementById('suggestions');
+    suggestionsDiv.innerHTML = 'Fetching weather...';
+
+    if (!city) {
+      suggestionsDiv.innerHTML = '<span class="error">Please enter a city name!</span>';
+      return;
+    }
+
+    try {
+      const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`);
+      if (!response.ok) throw new Error('City not found');
+      const data = await response.json();
+
+      const temp = data.main.temp;
+      const humidity = data.main.humidity;
+      const wind = data.wind.speed;
+      const condition = data.weather[0].main.toLowerCase(); // sunny, rain, snow, etc.
+
+      const suggestions = generateSuggestions(temp, humidity, wind, condition);
+
+      suggestionsDiv.innerHTML = `
+        <strong>Weather in ${city}:</strong> ${data.weather[0].description}, Temp: ${temp}°C, Wind: ${wind} km/h, Humidity: ${humidity}%<br><br>
+        <strong>Suggested Activities:</strong>
+        <ul>${suggestions.map(s => `<li>${s}</li>`).join('')}</ul>
+      `;
+    } catch (err) {
+      suggestionsDiv.innerHTML = `<span class="error">Error: ${err.message}</span>`;
+    }
+  }
+
+  function generateSuggestions(temp, humidity, wind, condition) {
+    const activities = [];
+
+    // Priority logic
+    if (condition.includes('rain')) {
+      activities.push('Stay indoors, read a book or watch a movie');
+      if (humidity > 70) activities.push('Consider indoor exercises');
+    } else if (condition.includes('snow')) {
+      if (temp <= 0) activities.push('Go skiing, snowboarding or build a snowman');
+      else activities.push('Enjoy the snowy view from indoors with hot drinks');
+    } else if (condition.includes('clear') || condition.includes('sun')) {
+      if (temp >= 25) activities.push('Go swimming, beach day, or outdoor sports');
+      else if (temp >= 15) activities.push('Take a walk, cycling, or picnic in the park');
+      else activities.push('Enjoy a sunny park visit with warm clothes');
+    } else if (condition.includes('cloud')) {
+      activities.push('Perfect for photography or a calm walk');
+    } else if (condition.includes('storm') || condition.includes('thunder')) {
+      activities.push('Stay indoors and ensure safety');
+    }
+
+    // Additional rules
+    if (wind > 20) activities.push('Avoid outdoor sports or flying kites');
+    if (temp > 30) activities.push('Drink plenty of water and avoid sunburn');
+    if (temp < 5 && !condition.includes('snow')) activities.push('Wear warm clothes and avoid prolonged outdoor exposure');
+
+    return activities;
+  }
+</script>
+
+</body>
+</html>
